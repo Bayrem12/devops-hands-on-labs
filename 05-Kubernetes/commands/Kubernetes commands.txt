@@ -1,0 +1,5 @@
+Kubernetes commands:
+kubectl get nodes --> list nodes
+kubectl get nodes -o wide --> 
+kubectl get pods  --> list pods
+
