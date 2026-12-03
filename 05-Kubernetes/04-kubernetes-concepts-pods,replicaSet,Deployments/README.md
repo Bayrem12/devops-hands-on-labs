@@ -8,7 +8,7 @@ This section covers three important Kubernetes workload concepts through theoret
 |---|---|
 | Pods | Completed |
 | ReplicaSets | Completed |
-| Deployments | Not Started |
+| Deployments | Completed |
 
 ## Topics
 
@@ -27,8 +27,6 @@ Topics:
 
 ### 2. ReplicaSets
 
-### 2. ReplicaSets
-
 Learn how ReplicaSets maintain the desired number of Pod replicas.
 
 Topics:
@@ -43,7 +41,18 @@ Topics:
 
 ### 3. Deployments
 
-Not started yet.
+Learn how Kubernetes manages application releases, updates, and rollbacks.
+
+Topics:
+- Deployment fundamentals
+- Recreate and RollingUpdate strategies
+- Updating container images
+- Rollout monitoring
+- Revision history
+- Failed updates and rollback
+- Pause and resume rollouts
+
+[View Deployment Documentation](./deployments/README.md)
 
 ## Learning Approach
 
