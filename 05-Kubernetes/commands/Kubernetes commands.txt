@@ -1,5 +1,70 @@
 Kubernetes commands:
-kubectl get nodes --> list nodes
-kubectl get nodes -o wide --> 
-kubectl get pods  --> list pods
 
+minikube start --> # Start Minikube
+minikube start --driver=docker/virtualbox --> # Start using a specific driver
+minikube status --> # Check Minikube status
+minikube stop --> # Stop the cluster
+minikube delete --> # Delete the cluster
+
+
+kubectl version --client --> # Check kubectl client version
+kubectl cluster-info --> # Display cluster information
+kubectl get nodes --> # List cluster nodes
+kubectl api-resources --> # Display available API resources
+
+==> Pods
+kubectl run <nginx> --image=nginx --> create a pod
+kubectl run <redis> --image=<redis123> --dry-run=client -o yml 
+   > filename.yaml --> Create a pod using pod definition Yaml file
+kubectl create -f <nginx.yaml> --> create pod using Yaml file 
+kubectl get pods --> List of pods
+kubectl get pods -o wide --> LIst of pods + more info
+kubectl describe pod <name> --> more details about the pod
+kubectl delete pod <webapp> --> #Delete the webapp Pod
+kubectl apply -f <filename.yaml> --> update the change on the pod
+
+==> ReplicaSet
+kubectl create -f replicaset-definition.yaml --> Creating ReplicaSet
+kubectl get replicaset --> List of Replicaset
+kubectl delete replicaset <nameReplicaset> --> delete replicaset
+kubectl replace -f replicaset.yaml --> replace the replicaset file
+kubectl edit replicaset myapp-replicaset --> scale the replicas
+kubectl scale -replicas=6 -f replicaset.yaml --> scale replicas to 3
+kubectl scale replicaset <replicaSetName> --replicas=2 --> scale replicas
+
+=> Replication Controller:
+kubectl create -f rc-def.yaml --> creating replication controller
+kubectl get replicationcontroller --> List of replication 
+
+==> Deployments:
+kubectl create -f <deployment.yaml> --> create deployment
+kubectl get deployments --> List Deployments
+kubectl get all --> Display all resources in the current namespace
+kubectl apply -f <filename.yaml> --> Create or update a Deployment
+kubectl edit deployment frontend --> Edit a Deployment
+kubectl rollout status deployment/myapp-deployment --> Check update progress
+kubectl rollout history deployment/myapp-deployment --> Display Deployment revision history
+kubectl rollout undo deployment/myapp-deployment --> Roll back to the previous revision
+kubectl rollout undo deployment/myapp-deployment --to-revision=2 --> Roll back to revision 2
+
+
+3. Minikube Setup Demo:
+# Start the Cluster: 
+	minikube start --driver=virtualbox
+# Check Cluster Status:
+	minikube status
+# Verify Nodes:
+	kubectl get nodes
+# Deploy a Sample Application :
+	kubectl create deployment hello-minikube 
+	--image=k8s.gcr.io/echoserver:1.10
+# Check the Deployment
+	kubectl get deployments
+# Expose the Application
+	kubectl expose deployment hello-minikube 
+	--type=NodePort --port=8080
+# Get its URL:
+	minikube service hello-minikube --url
+# Clean Up:
+	kubectl delete service hello-minikube
+	kubectl delete deployment hello-minikube
