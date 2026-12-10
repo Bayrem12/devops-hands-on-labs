@@ -19,8 +19,8 @@ My focus is on understanding how applications are built, deployed, automated, an
 | Linux & Networking       | Linux, TCP/IP, DNS, SSH          | Completed   |
 | Version Control          | Git, GitHub                      | Completed   |
 | Automation               | Bash, Shell Scripting            | Completed   |
-| Containerization         | Docker, Docker Compose           | In Progress |
-| Orchestration            | Kubernetes, Helm                 | Planned     |
+| Containerization         | Docker, Docker Compose           | Completed   |
+| Orchestration            | Kubernetes, Helm                 | In Progress |
 | Cloud Infrastructure     | AWS                              | Planned     |
 | Infrastructure as Code   | Terraform                        | Planned     |
 | CI/CD & GitOps           | GitHub Actions, Jenkins, Argo CD | Planned     |
