@@ -20,15 +20,15 @@ The goal is to understand Kubernetes fundamentals, practise deploying and managi
 |---|---|---:|---|
 | 01 | Introduction | 2 | Completed |
 | 02 | Kubernetes Overview | 8 | Completed |
-| 03 | Kubernetes Concepts | 5 | Not Started |
-| 04 | YAML Introduction | 2 | Not Started |
-| 05 | Kubernetes Concepts - Pods, R... | 17 | Not Started |
-| 06 | Networking in Kubernetes | 1 | Not Started |
-| 07 | Services | 6 | Not Started |
-| 08 | Microservices Architecture | 5 | Not Started |
-| 09 | Kubernetes on the Cloud | 4 | Not Started |
-| 10 | Conclusion | 1 | Not Started |
-| 11 | Appendix | 6 | Not Started |
+| 03 | Kubernetes Concepts | 5 | Completed |
+| 04 | YAML Introduction | 2 | Completed |
+| 05 | Kubernetes Concepts - Pods, R... | 17 | Completed |
+| 06 | Networking in Kubernetes | 1 | Completed |
+| 07 | Services | 6 | Completed |
+| 08 | Microservices Architecture | 5 | Completed |
+| 09 | Kubernetes on the Cloud | 4 | Completed |
+| 10 | Conclusion | 1 | Completed |
+| 11 | Appendix | 6 | Completed |
 
 ## Repository Structure
 
