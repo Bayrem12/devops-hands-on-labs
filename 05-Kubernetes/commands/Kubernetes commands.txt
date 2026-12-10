@@ -47,6 +47,15 @@ kubectl rollout history deployment/myapp-deployment --> Display Deployment revis
 kubectl rollout undo deployment/myapp-deployment --> Roll back to the previous revision
 kubectl rollout undo deployment/myapp-deployment --to-revision=2 --> Roll back to revision 2
 
+==> Services:
+kubectl reate -f service-definition.yaml --> create service
+kubectl get svc --> LIst of Services
+minikube service myapp-service --url --> get url of my app-service
+
+
+
+
+
 
 3. Minikube Setup Demo:
 # Start the Cluster: 
