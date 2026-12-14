@@ -185,13 +185,105 @@ Result: ReplicaSet `replicaset-1` created successfully with 2 desired replicas.
 
 ---
 
+## 3. Taints and Tolerations
+
+### Key Concepts
+
+- **Taints:** Applied to nodes to prevent certain Pods from being scheduled there.
+- **Tolerations:** Added to Pods to allow them to tolerate matching node taints.
+- Taints control which Pods a node accepts; tolerations do not guarantee placement.
+
+**Taint Effects:**
+- `NoSchedule`: Prevents new Pods without matching tolerations from scheduling.
+- `PreferNoSchedule`: Avoids scheduling when possible.
+- `NoExecute`: Also evicts existing Pods that do not tolerate the taint.
+
+### Practical Lab
+
+- Inspected nodes and their existing taints.
+- Applied `spray=mortein:NoSchedule` to `node01`.
+- Created the `mosquito` Pod and observed its `Pending` status.
+- Inspected Pod events to identify the scheduling problem.
+- Generated `bee.yaml` and added a matching toleration.
+- Created `bee` and verified that it ran on `node01`.
+- Inspected and removed the control-plane taint.
+- Verified that `mosquito` could then run.
+
+**Important Commands**
+
+```bash
+kubectl get nodes
+kubectl describe node node01
+kubectl taint nodes node01 spray=mortein:NoSchedule
+kubectl describe pod mosquito
+kubectl get pods -o wide
+kubectl taint nodes controlplane node-role.kubernetes.io/control-plane:NoSchedule-
+```
+
+---
+
+## 4. Node Selectors
+
+### Key Concepts
+
+- Node selectors control Pod placement using node labels.
+- A Pod is scheduled only on nodes matching the specified labels.
+- They are simple and suitable for exact label matching.
+- For more advanced scheduling rules, use Node Affinity.
+
+**Example**
+
+```yaml
+spec:
+  nodeSelector:
+    size: Large
+```
+
+This schedules the Pod only on a node with the label `size=Large`.
+
+**Important Commands**
+
+```bash
+kubectl get nodes --show-labels
+kubectl label nodes node01 size=Large
+kubectl get nodes -l size=Large
+```
+
+---
+
+## 5. Node Affinity
+
+### Key Concepts
+
+- Node Affinity provides more flexible control over Pod placement than Node Selectors.
+- Uses expressions and operators to match node labels.
+- Supports required and preferred scheduling rules.
+
+**Main Types**
+
+- `requiredDuringSchedulingIgnoredDuringExecution`: The node must match the specified conditions.
+- `preferredDuringSchedulingIgnoredDuringExecution`: The scheduler tries to satisfy the preference but can choose another node.
+
+**Common Operators**
+
+- `In`
+- `NotIn`
+- `Exists`
+- `DoesNotExist`
+- `Gt`
+- `Lt`
+
+**Important:** `IgnoredDuringExecution` means changing node labels after scheduling does not automatically evict an existing Pod.
+
+---
+
 ## Progress
 
 - [x] Manual Scheduling
 - [x] Labels and Selectors
-- [ ] Taints and Tolerations
-- [ ] Node Selectors
-- [ ] Node Affinity
+- [x] Taints and Tolerations
+- [x] Node Selectors
+- [x] Node Affinity
 - [ ] Taints and Tolerations vs Node Affinity
 - [ ] Resource Requirements
 - [ ] DaemonSets
