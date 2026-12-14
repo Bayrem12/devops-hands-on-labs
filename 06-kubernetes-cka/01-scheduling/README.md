@@ -276,7 +276,215 @@ kubectl get nodes -l size=Large
 **Important:** `IgnoredDuringExecution` means changing node labels after scheduling does not automatically evict an existing Pod.
 
 ---
+## 6. Taints and Tolerations vs Node Affinity
 
+### Key Concepts
+
+Taints/Tolerations and Node Affinity solve different scheduling problems:
+
+- **Taints:** Prevent unwanted Pods from being scheduled on a node.
+- **Tolerations:** Allow selected Pods to tolerate a node's taint.
+- **Node Affinity:** Forces or prefers Pods to run on nodes with matching labels.
+
+**Important Differences**
+
+| Mechanism | Purpose |
+|---|---|
+| Taints + Tolerations | Repel unwanted Pods |
+| Node Affinity | Attract Pods to matching nodes |
+| Combined | Dedicated node placement |
+
+### Practical Example – Dedicated Nodes
+
+**Scenario:** Three nodes (`node-blue`, `node-red`, `node-green`) should run their corresponding color Pods only.
+
+**Step 1 – Apply node taints**
+
+```bash
+kubectl taint nodes node-blue color=blue:NoSchedule
+kubectl taint nodes node-red color=red:NoSchedule
+kubectl taint nodes node-green color=green:NoSchedule
+```
+
+**Step 2 – Add node labels**
+
+```bash
+kubectl label node node-blue color=blue
+kubectl label node node-red color=red
+kubectl label node node-green color=green
+```
+
+**Step 3 – Configure the blue Pod**
+
+```yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  name: pod-blue
+spec:
+  containers:
+  - name: nginx
+    image: nginx
+
+  tolerations:
+  - key: "color"
+    operator: "Equal"
+    value: "blue"
+    effect: "NoSchedule"
+
+  affinity:
+    nodeAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+        nodeSelectorTerms:
+        - matchExpressions:
+          - key: color
+            operator: In
+            values:
+            - blue
+```
+
+**Step 4 – Verify node placement**
+
+```bash
+kubectl get pods -o wide
+kubectl get nodes --show-labels
+```
+
+### Important Takeaway
+
+- Tolerations allow a Pod onto a tainted node but do not force it there.
+- Node Affinity selects the node but does not prevent other Pods from using it.
+- Combining taints, tolerations, and required node affinity provides dedicated node placement.
+
+---
+## 7. Resource Requirements
+
+### Key Concepts
+
+Kubernetes uses CPU and memory requests and limits to manage container resources.
+
+- **Requests:** Resources guaranteed to a container and used by the scheduler when selecting a node.
+- **Limits:** Maximum resources a container can consume.
+- If a node cannot satisfy a Pod's requests, the Pod remains `Pending`.
+- CPU limits are enforced through throttling.
+- Exceeding a memory limit can cause the container to be terminated with `OOMKilled`.
+
+**Resource Units**
+
+| Resource | Example | Meaning |
+|---|---|---|
+| CPU | `1` | 1 CPU core |
+| CPU | `500m` | 0.5 CPU |
+| Memory | `512Mi` | 512 mebibytes |
+| Memory | `1Gi` | 1 gibibyte |
+
+### Resource Configuration Example
+
+```yaml
+resources:
+  requests:
+    memory: "1Gi"
+    cpu: "1"
+  limits:
+    memory: "2Gi"
+    cpu: "1"
+```
+
+### Other Important Concepts
+
+- **LimitRange:** Defines default, minimum, and maximum resource values for containers in a namespace.
+- **ResourceQuota:** Limits the total resource consumption allowed within a namespace.
+
+---
+
+### Practical Lab – Resource Limits
+
+**Objective:** Inspect resource configurations, identify resource-related problems, and update Pod resource limits.
+
+**Task 1 – Inspect the Rabbit Pod**
+
+```bash
+kubectl get pod
+kubectl describe pod rabbit
+```
+
+Identified its resource configuration:
+
+- CPU Request: `500m`
+- CPU Limit: `1`
+
+**Task 2 – Delete the Rabbit Pod**
+
+```bash
+kubectl delete pod rabbit
+kubectl get pod
+```
+
+**Task 3 – Troubleshoot the Elephant Pod**
+
+```bash
+kubectl get pod
+kubectl describe pod elephant
+```
+
+Identified the problem:
+
+- Status: `CrashLoopBackOff`
+- Termination Reason: `OOMKilled`
+- Exit Code: `137`
+- Memory Request: `5Mi`
+- Memory Limit: `10Mi`
+
+The container was attempting to allocate more memory than its configured limit.
+
+**Task 4 – Inspect and Increase Memory Limit**
+
+Exported the Pod configuration:
+
+```bash
+kubectl get pod elephant -o yaml > elephant.yaml
+```
+
+Updated the memory limit from `10Mi` to `20Mi`:
+
+```yaml
+resources:
+  requests:
+    memory: 5Mi
+  limits:
+    memory: 20Mi
+```
+
+Recreated the Pod:
+
+```bash
+kubectl replace --force -f elephant.yaml
+```
+
+**Task 5 – Verify the Pod**
+
+```bash
+kubectl get pod elephant
+```
+
+Verified that the Pod reached the `Running` state.
+
+**Task 6 – Delete the Elephant Pod**
+
+```bash
+kubectl delete pod elephant
+kubectl get pods
+```
+
+---
+
+### Important Takeaways
+
+- Requests influence scheduling; limits control runtime resource consumption.
+- CPU throttling and memory OOM termination are different behaviors.
+- `kubectl describe pod` is useful for diagnosing resource-related problems.
+- Standalone Pods may need to be recreated when changing immutable fields.
+- For Deployment-managed Pods, update the Deployment's Pod template instead.
 ## Progress
 
 - [x] Manual Scheduling
@@ -284,8 +492,8 @@ kubectl get nodes -l size=Large
 - [x] Taints and Tolerations
 - [x] Node Selectors
 - [x] Node Affinity
-- [ ] Taints and Tolerations vs Node Affinity
-- [ ] Resource Requirements
+- [x] Taints and Tolerations vs Node Affinity
+- [x] Resource Requirements
 - [ ] DaemonSets
 - [ ] Static Pods
 - [ ] Priority Classes
