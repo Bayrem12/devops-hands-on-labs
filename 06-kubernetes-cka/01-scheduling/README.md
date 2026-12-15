@@ -475,7 +475,231 @@ Verified that the Pod reached the `Running` state.
 kubectl delete pod elephant
 kubectl get pods
 ```
+---
 
+## 8. DaemonSets
+
+### Key Concepts
+
+- A DaemonSet ensures that a copy of a Pod runs on each eligible node.
+- When a new node joins the cluster, the DaemonSet creates a Pod on it.
+- When a node is removed, its corresponding Pod is removed.
+- Common use cases: monitoring agents, logging agents, networking components, and kube-proxy.
+- Unlike Deployments, DaemonSets manage Pods based on nodes rather than a fixed replica count.
+
+### Practical Lab
+
+**Task 1 – List all DaemonSets**
+
+```bash
+kubectl get ds -A
+```
+
+Result: Found 2 DaemonSets:
+- `kube-flannel-ds` in `kube-flannel`
+- `kube-proxy` in `kube-system`
+
+**Task 2 – Inspect kube-proxy**
+
+```bash
+kubectl -n kube-system get ds kube-proxy
+kubectl -n kube-system describe ds kube-proxy
+```
+
+Result: kube-proxy was scheduled on 1 node.
+
+**Task 3 – Inspect kube-flannel**
+
+```bash
+kubectl -n kube-flannel describe ds kube-flannel-ds
+```
+
+Identified the container image:
+
+```text
+docker.io/flannel/flannel:v0.23.0
+```
+
+**Task 4 – Create a Fluentd DaemonSet**
+
+Generated a starting YAML manifest:
+
+```bash
+kubectl create deployment elasticsearch \
+  -n kube-system \
+  --image=registry.k8s.io/fluentd-elasticsearch:1.20 \
+  --dry-run=client -o yaml > fluentd.yaml
+```
+
+Modified the manifest:
+- Changed `kind: Deployment` to `kind: DaemonSet`.
+- Removed Deployment-specific fields such as `replicas` and `strategy`.
+- Ensured the selector matched the Pod template labels.
+
+Applied the manifest:
+
+```bash
+kubectl apply -f fluentd.yaml
+```
+
+Verified the DaemonSet:
+
+```bash
+kubectl -n kube-system get ds
+kubectl -n kube-system describe ds elasticsearch
+```
+
+Result: Created the `elasticsearch` DaemonSet using `registry.k8s.io/fluentd-elasticsearch:1.20`.
+
+---
+
+## 9. Static Pods
+
+### Key Concepts
+
+- Static Pods are created and managed directly by the kubelet.
+- The kubelet monitors a configured directory for Pod manifest files.
+- The default manifest directory in kubeadm-based clusters is `/etc/kubernetes/manifests/`.
+- Static Pods are not managed by Deployments or ReplicaSets.
+- The API server creates mirror Pod objects to make static Pods visible through `kubectl`.
+- They are commonly used to run control-plane components such as etcd and kube-apiserver.
+
+### Static Pods vs DaemonSets
+
+| Static Pods | DaemonSets |
+|---|---|
+| Created directly by kubelet | Managed by DaemonSet controller |
+| Defined using local manifest files | Defined through Kubernetes API |
+| Node-local | Runs on eligible cluster nodes |
+| Commonly used for control-plane components | Commonly used for monitoring, logging, and networking |
+
+### Practical Lab
+
+**Task 1 – List Static Pods**
+
+```bash
+kubectl get pods -A
+kubectl get pods -A -o wide
+```
+
+Inspected Pods across namespaces and identified their node placement.
+
+**Task 2 – Identify control-plane Static Pods**
+
+```bash
+kubectl -n kube-system get pods
+```
+
+Identified the control-plane components:
+- etcd
+- kube-apiserver
+- kube-controller-manager
+- kube-scheduler
+
+**Task 3 – Inspect the manifest directory**
+
+```bash
+ls /etc/kubernetes/manifests/
+```
+
+Result: Found 4 control-plane manifest files.
+
+**Task 4 – Inspect kube-apiserver**
+
+```bash
+kubectl -n kube-system describe pod kube-apiserver-controlplane
+```
+
+Inspected the container image and Pod configuration.
+
+**Task 5 – Identify kube-proxy**
+
+```bash
+kubectl -n kube-system get pod kube-proxy-fg49q -o yaml
+```
+
+Inspected its owner reference and confirmed that kube-proxy is managed by a DaemonSet, not a Static Pod.
+
+**Task 6 – Create a Static Pod**
+
+Generated a Pod manifest:
+
+```bash
+kubectl run static-busybox \
+  --image=busybox \
+  --dry-run=client -o yaml > static-busybox.yaml
+```
+
+Configured the container command:
+
+```yaml
+command:
+  - sleep
+  - "1000"
+```
+
+Copied the manifest into the kubelet directory:
+
+```bash
+cp static-busybox.yaml /etc/kubernetes/manifests/
+```
+
+Verified the Pod:
+
+```bash
+kubectl get pods -A
+```
+
+Result: Created `static-busybox-controlplane`.
+
+**Task 7 – Update a Static Pod**
+
+Modified the image in:
+
+```text
+/etc/kubernetes/manifests/static-busybox.yaml
+```
+
+Changed:
+
+```yaml
+image: busybox
+```
+
+To:
+
+```yaml
+image: busybox:1.28.4
+```
+
+The kubelet detected the change and recreated the Pod.
+
+Verified the new image:
+
+```bash
+kubectl describe pod static-busybox-controlplane
+```
+
+**Task 8 – Permanently Delete a Static Pod**
+
+Located and deleted the `static-greenbox` Pod.
+
+Important: Deleting the Pod using `kubectl delete pod` is not enough. The kubelet recreates it while its manifest file remains present.
+
+Removed the manifest from the node where it was stored:
+
+```bash
+sudo rm /etc/kubernetes/manifests/static-greenbox.yaml
+```
+
+Verified that the Pod was no longer recreated.
+
+### Important Takeaways
+
+- Static Pods are managed by the kubelet, not by Kubernetes controllers.
+- Updating or removing their manifest files controls their lifecycle.
+- Deleting only the mirror Pod does not permanently remove a Static Pod.
+- kube-proxy is commonly deployed as a DaemonSet, not a Static Pod.
 ---
 
 ### Important Takeaways
@@ -494,8 +718,8 @@ kubectl get pods
 - [x] Node Affinity
 - [x] Taints and Tolerations vs Node Affinity
 - [x] Resource Requirements
-- [ ] DaemonSets
-- [ ] Static Pods
+- [x] DaemonSets
+- [x] Static Pods
 - [ ] Priority Classes
 - [ ] Multiple Schedulers
 - [ ] Admission Controllers
