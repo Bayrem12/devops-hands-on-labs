@@ -701,14 +701,154 @@ Verified that the Pod was no longer recreated.
 - Deleting only the mirror Pod does not permanently remove a Static Pod.
 - kube-proxy is commonly deployed as a DaemonSet, not a Static Pod.
 ---
+## 10. Priority Classes
+
+### Key Concepts
+
+- PriorityClasses define the importance of Pods using integer values.
+- Higher values mean higher scheduling priority.
+- PriorityClasses are cluster-scoped (not namespaced).
+- Pods reference a class using `priorityClassName`.
+- The scheduler prioritizes higher-priority Pods when scheduling.
+- Preemption allows higher-priority Pods to evict lower-priority Pods when resources are insufficient.
+
+**Important Fields**
+
+| Field | Description |
+|---|---|
+| `value` | Numeric priority |
+| `globalDefault` | Makes the class the default for Pods without a specified class |
+| `preemptionPolicy` | Controls whether lower-priority Pods can be preempted |
+| `priorityClassName` | Assigns a PriorityClass to a Pod |
+
+**Preemption Policies:**
+- `PreemptLowerPriority`: Allows preemption of lower-priority Pods.
+- `Never`: Prevents the Pod from preempting other Pods.
+
+### Practical Lab
+
+**Task 1 – List existing PriorityClasses**
+
+```bash
+kubectl get priorityclasses
+kubectl get pc
+```
+
+Identified the default classes:
+- `system-cluster-critical`
+- `system-node-critical`
+
+**Task 2 – Inspect system-node-critical**
+
+Identified its priority value: `2000001000` and preemption policy: `PreemptLowerPriority`.
+
+**Task 3 – Create a high-priority class**
+
+```bash
+kubectl create priorityclass high-priority \
+  --value=100000 \
+  --preemption-policy=PreemptLowerPriority
+```
+
+**Task 4 – Create a low-priority class**
+
+```bash
+kubectl create priorityclass low-priority \
+  --value=1000
+```
+
+**Task 5 – Verify PriorityClasses**
+
+```bash
+kubectl get pc
+```
+
+**Task 6 – Create a Pod using low-priority**
+
+Generate the YAML:
+
+```bash
+kubectl run low-prio-pod --image=nginx \
+  --dry-run=client -o yaml > low-prio.yaml
+```
+
+Add under `spec`:
+
+```yaml
+priorityClassName: low-priority
+```
+
+Apply and verify:
+
+```bash
+kubectl apply -f low-prio.yaml
+kubectl describe pod low-prio-pod
+```
+
+**Task 7 – Create a Pod using high-priority**
+
+```bash
+kubectl run high-prio-pod --image=nginx \
+  --dry-run=client -o yaml > high-prio.yaml
+```
+
+Add under `spec`:
+
+```yaml
+priorityClassName: high-priority
+```
+
+Apply:
+
+```bash
+kubectl apply -f high-prio.yaml
+```
+
+**Task 8 – Compare Pod priorities**
+
+```bash
+kubectl get pods -o custom-columns="NAME:.metadata.name,PRIORITY:.spec.priorityClassName"
+```
+
+**Task 9 – Inspect pending Pods**
+
+```bash
+kubectl get pods
+kubectl describe pod critical-app
+```
+
+Identified why `critical-app` remained Pending due to insufficient available resources.
+
+**Task 10 – Resolve the Pending Pod**
+
+Export its manifest:
+
+```bash
+kubectl get pod critical-app -o yaml > critical-app.yaml
+```
+
+Add under `spec`:
+
+```yaml
+priorityClassName: high-priority
+```
+
+Remove any explicit `priority:` field if present, then recreate/apply the updated Pod manifest as required.
+
+Verify:
+
+```bash
+kubectl apply -f critical-app.yaml
+kubectl get pods
+```
 
 ### Important Takeaways
 
-- Requests influence scheduling; limits control runtime resource consumption.
-- CPU throttling and memory OOM termination are different behaviors.
-- `kubectl describe pod` is useful for diagnosing resource-related problems.
-- Standalone Pods may need to be recreated when changing immutable fields.
-- For Deployment-managed Pods, update the Deployment's Pod template instead.
+- Higher priority does not guarantee immediate scheduling if resources remain insufficient.
+- `PreemptLowerPriority` allows the scheduler to reclaim resources from lower-priority workloads when that makes scheduling possible.
+- `Never` prevents preemption but does not prevent the Pod from being scheduled when resources become available.
+- Use `priorityClassName` instead of manually setting the Pod's numeric priority.
+- Use high priority values carefully to avoid unnecessary workload disruption.
 ## Progress
 
 - [x] Manual Scheduling
@@ -720,6 +860,6 @@ Verified that the Pod was no longer recreated.
 - [x] Resource Requirements
 - [x] DaemonSets
 - [x] Static Pods
-- [ ] Priority Classes
+- [x] Priority Classes
 - [ ] Multiple Schedulers
 - [ ] Admission Controllers
