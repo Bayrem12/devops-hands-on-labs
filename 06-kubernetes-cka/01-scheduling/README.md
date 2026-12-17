@@ -849,6 +849,131 @@ kubectl get pods
 - `Never` prevents preemption but does not prevent the Pod from being scheduled when resources become available.
 - Use `priorityClassName` instead of manually setting the Pod's numeric priority.
 - Use high priority values carefully to avoid unnecessary workload disruption.
+## 11. Multiple Schedulers
+
+### Key Concepts
+
+- Kubernetes uses the default scheduler (`kube-scheduler`) to assign Pods to nodes.
+- Kubernetes supports additional custom schedulers.
+- Each scheduler must have a unique `schedulerName`.
+- Pods select a scheduler using `spec.schedulerName`.
+- If `schedulerName` is omitted, the default scheduler handles the Pod.
+- A scheduler requires configuration, a kubeconfig and appropriate RBAC permissions.
+- Leader Election ensures only one scheduler replica actively makes scheduling decisions when running multiple replicas for high availability.
+
+**Important Configuration**
+
+```yaml
+apiVersion: kubescheduler.config.k8s.io/v1
+kind: KubeSchedulerConfiguration
+profiles:
+  - schedulerName: my-scheduler
+```
+
+### Practical Lab – Deploy a Custom Scheduler
+
+**Task 1 – Inspect the default scheduler**
+
+```bash
+kubectl get pods -n kube-system
+kubectl describe pod kube-scheduler-control-plane -n kube-system
+```
+
+Identified the default scheduler and inspected its container image.
+
+**Task 2 – Identify the scheduler image**
+
+```bash
+kubectl describe pod kube-scheduler-control-plane -n kube-system
+```
+
+Found the scheduler image used by the Kubernetes control plane.
+
+**Task 3 – Verify RBAC resources**
+
+```bash
+kubectl get serviceaccount -n kube-system
+kubectl get clusterrolebinding
+```
+
+Checked the ServiceAccount and ClusterRoleBinding required by the custom scheduler.
+
+**Task 4 – Create the scheduler ConfigMap**
+
+Created `my-scheduler-configmap.yaml` containing the custom scheduler configuration.
+
+```yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: my-scheduler-config
+  namespace: kube-system
+data:
+  my-scheduler-config.yaml: |
+    apiVersion: kubescheduler.config.k8s.io/v1
+    kind: KubeSchedulerConfiguration
+    profiles:
+      - schedulerName: my-scheduler
+    leaderElection:
+      leaderElect: false
+```
+
+Apply and verify:
+
+```bash
+kubectl create -f my-scheduler-configmap.yaml
+kubectl get configmaps -n kube-system
+```
+
+**Task 5 – Deploy the custom scheduler**
+
+Created `my-scheduler.yaml` to run a second scheduler using the scheduler image, configuration and ConfigMap.
+
+```bash
+kubectl create -f my-scheduler.yaml
+```
+
+Verify:
+
+```bash
+kubectl get pods -n kube-system
+```
+
+Confirmed that the custom scheduler was running.
+
+**Task 6 – Test the custom scheduler**
+
+Created `nginx-pod.yaml` and specified the custom scheduler:
+
+```yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  name: nginx
+spec:
+  schedulerName: my-scheduler
+  containers:
+    - name: nginx
+      image: nginx
+```
+
+Apply and verify:
+
+```bash
+kubectl create -f nginx-pod.yaml
+kubectl get pods
+kubectl describe pod nginx
+```
+
+The Pod requests scheduling through `my-scheduler` instead of the default scheduler.
+
+### Important Takeaways
+
+- `schedulerName` determines which scheduler handles a Pod.
+- Custom schedulers can implement different scheduling policies.
+- ConfigMaps provide scheduler configuration.
+- ServiceAccounts and ClusterRoleBindings provide the required API permissions.
+- Leader Election is important when running multiple replicas of a scheduler for high availability.
 ## Progress
 
 - [x] Manual Scheduling
@@ -861,5 +986,5 @@ kubectl get pods
 - [x] DaemonSets
 - [x] Static Pods
 - [x] Priority Classes
-- [ ] Multiple Schedulers
+- [x] Multiple Schedulers
 - [ ] Admission Controllers
